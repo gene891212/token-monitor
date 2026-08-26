@@ -415,10 +415,8 @@ def codex_fetch():
     windows = []
     rl = payload.get("rate_limit") or {}
     for key, fallback_id, fallback_label in (
-        # Codex 目前的 primary 視窗即為每週額度。保留 primary 作為內部
-        # ID，讓既有 SQLite 歷史資料仍接在同一條曲線上。
-        ("primary_window", "primary", "每週"),
-        ("secondary_window", "secondary", "次要額度"),
+        ("primary_window", "weekly", "每週"),
+        ("secondary_window", "5h", "5 小時"),
     ):
         w = rl.get(key)
         if not w:
@@ -437,6 +435,8 @@ def codex_fetch():
             "used_percent": round(float(w.get("used_percent", 0)), 1),
             "resets_at": w.get("reset_at"),
         })
+    order = {"5h": 0, "weekly": 1}
+    windows.sort(key=lambda w: order.get(w["id"], 9))
     return {"ok": True, "plan": payload.get("plan_type", ""), "windows": windows}
 
 
@@ -460,6 +460,8 @@ def _fmt_duration(seconds):
     if hours < 24:
         return f"{int(hours)} 小時" if hours == int(hours) else f"{hours:.1f} 小時"
     days = hours / 24
+    if days == 7:
+        return "每週"
     return f"{int(days)} 天" if days == int(days) else f"{days:.1f} 天"
 
 
@@ -472,6 +474,8 @@ def _duration_id(seconds):
         h = int(hours) if hours == int(hours) else round(hours, 1)
         return f"{h}h"
     days = hours / 24
+    if days == 7:
+        return "weekly"
     d = int(days) if days == int(days) else round(days, 1)
     return f"{d}d"
 
@@ -519,7 +523,12 @@ class Store:
             ).fetchall()
             con.close()
         out = {}
+        alias = {
+            "primary": "weekly",
+            "secondary": "5h",
+        }
         for ts, provider, wid, pct in rows:
+            wid = alias.get(wid, wid)
             out.setdefault(f"{provider}:{wid}", []).append([ts, pct])
         return out
 

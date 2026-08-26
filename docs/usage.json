@@ -22,9 +22,15 @@
     "plan": "plus",
     "windows": [
       {
-        "id": "primary",
+        "id": "5h",
+        "label": "5 小時",
+        "used_percent": 24.0,
+        "resets_at": 1785176620
+      },
+      {
+        "id": "weekly",
         "label": "每週",
-        "used_percent": 100.0,
+        "used_percent": 68.0,
         "resets_at": 1785636266
       }
     ]

@@ -387,22 +387,34 @@ let historyData = {};
 let activeSeries = new Set();
 let currentWindowKeys = new Set();
 const seriesStyles = {
-  'claude:5h': { color: '#b45132', dash: '' },
-  'claude:weekly': { color: '#7a5b9a', dash: '8 5' },
-  'claude:weekly_scoped': { color: '#8a7000', dash: '2 4' },
-  'codex:primary': { color: '#207b6d', dash: '' },
-  'codex:weekly': { color: '#207b6d', dash: '' },
+  'claude:5h': { color: '#c85a32', dash: '' },
+  'claude:weekly': { color: '#7c3aed', dash: '7 4' },
+  'claude:weekly_scoped': { color: '#d97706', dash: '2.5 3.5' },
+  'codex:5h': { color: '#0d9488', dash: '' },
+  'codex:secondary': { color: '#0d9488', dash: '' },
+  'codex:weekly': { color: '#0284c7', dash: '7 4' },
+  'codex:primary': { color: '#0284c7', dash: '7 4' },
+  'codex:7d': { color: '#0284c7', dash: '7 4' },
 };
 function styleForSeries(key) {
-  return seriesStyles[key] || { color: key.startsWith('claude:') ? '#c96c47' : '#207b6d', dash: '' };
+  if (seriesStyles[key]) return seriesStyles[key];
+  const isClaude = key.startsWith('claude:');
+  const isWeekly = key.includes('weekly') || key.includes('7d') || key.includes('primary');
+  return {
+    color: isClaude ? (isWeekly ? '#7c3aed' : '#c85a32') : (isWeekly ? '#0284c7' : '#0d9488'),
+    dash: isWeekly ? '7 4' : '',
+  };
 }
 function seriesRank(key) {
   const ranks = {
     'claude:5h': 0,
     'claude:weekly': 1,
     'claude:weekly_scoped': 2,
-    'codex:primary': 3,
-    'codex:weekly': 3,
+    'codex:5h': 3,
+    'codex:secondary': 3,
+    'codex:weekly': 4,
+    'codex:primary': 4,
+    'codex:7d': 4,
   };
   return ranks[key] ?? (key.startsWith('claude:') ? 10 : 20);
 }
@@ -443,15 +455,26 @@ function renderProvider(name, data) {
 }
 function displayName(key) {
   const [provider, id] = key.split(':');
-  const names = { primary: '每週額度', weekly: '每週額度', weekly_scoped: '每週模型額度', '5h': '5 小時額度' };
+  const names = {
+    '5h': '5 小時額度',
+    secondary: '5 小時額度',
+    weekly: '每週額度',
+    primary: '每週額度',
+    '7d': '每週額度',
+    weekly_scoped: '每週模型額度',
+  };
   return `${provider === 'claude' ? 'Claude' : 'Codex'} ${names[id] || id}`;
 }
 function renderPicker() {
   const picker = $('series-picker');
-  const keys = orderedSeriesKeys().filter(key => historyData[key]?.length);
-  if (!keys.length) { picker.innerHTML = ''; return; }
-  if (!activeSeries.size) keys.forEach(key => activeSeries.add(key));
-  picker.innerHTML = keys.map(key => {
+  const availableKeys = orderedSeriesKeys().filter(key => historyData[key]?.length);
+  if (!availableKeys.length) { picker.innerHTML = ''; return; }
+  const validSet = new Set(availableKeys);
+  for (const k of activeSeries) {
+    if (!validSet.has(k)) activeSeries.delete(k);
+  }
+  if (!activeSeries.size) availableKeys.forEach(key => activeSeries.add(key));
+  picker.innerHTML = availableKeys.map(key => {
     const style = styleForSeries(key); const selected = activeSeries.has(key);
     return `<button type="button" data-series="${escapeHtml(key)}" style="--series-color:${style.color}" aria-pressed="${selected}"><i class="series-mark" style="background:${style.color}"></i>${escapeHtml(displayName(key))}</button>`;
   }).join('');
@@ -463,7 +486,13 @@ function renderPicker() {
 }
 function renderChart() {
   const svg = $('chart'), empty = $('chart-empty');
-  const keys = orderedSeriesKeys().filter(key => activeSeries.has(key) && historyData[key]?.length);
+  const availableKeys = orderedSeriesKeys().filter(key => historyData[key]?.length);
+  const validSet = new Set(availableKeys);
+  for (const k of activeSeries) {
+    if (!validSet.has(k)) activeSeries.delete(k);
+  }
+  if (!activeSeries.size) availableKeys.forEach(key => activeSeries.add(key));
+  const keys = availableKeys.filter(key => activeSeries.has(key));
   const rect = svg.getBoundingClientRect(); const width = Math.max(280, Math.round(rect.width || 600)); const height = Math.max(60, Math.round(rect.height || 180));
   const pad = { left: 26, right: 26, top: 10, bottom: 20 };
   const now = Math.floor(Date.now() / 1000), since = now - chartHours * 3600;
@@ -505,6 +534,11 @@ function renderChart() {
     const points = historyData[key].filter(point => point[0] >= since && point[0] <= now);
     if (!points.length) return;
     const style = styleForSeries(key);
+    if (points.length === 1) {
+      const px = x(points[0][0]), py = y(points[0][1]);
+      elements.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.5" fill="${style.color}"/>`);
+      return;
+    }
     const path = points.map((point, index) => `${index ? 'L' : 'M'}${x(point[0]).toFixed(1)},${y(point[1]).toFixed(1)}`).join(' ');
     elements.push(`<path d="${path}" fill="none" stroke="${style.color}" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"${style.dash ? ` stroke-dasharray="${style.dash}"` : ''}/> `);
   });
@@ -517,7 +551,7 @@ function showTooltip(event, keys, map) {
   const rect = svg.getBoundingClientRect(); const position = Math.max(0, Math.min(1, (event.clientX - rect.left - map.pad.left) / (rect.width - map.pad.left - map.pad.right)));
   const timestamp = map.since + position * (map.now - map.since);
   const values = keys.map(key => {
-    const points = historyData[key].filter(point => point[0] >= map.since && point[0] <= map.now);
+    const points = (historyData[key] || []).filter(point => point[0] >= map.since && point[0] <= map.now);
     return { key, point: points.reduce((closest, point) => !closest || Math.abs(point[0] - timestamp) < Math.abs(closest[0] - timestamp) ? point : closest, null) };
   }).filter(item => item.point);
   if (!values.length) return;
@@ -562,7 +596,8 @@ function getUsageDataFromHistory(history) {
   const now = Math.floor(Date.now() / 1000);
   const claude5h = getLatestValue(history, 'claude:5h', 96);
   const claudeWeekly = getLatestValue(history, 'claude:weekly', 72);
-  const codexPrimary = getLatestValue(history, 'codex:primary', 100);
+  const codex5h = getLatestValue(history, 'codex:5h', getLatestValue(history, 'codex:secondary', 35));
+  const codexWeekly = getLatestValue(history, 'codex:weekly', getLatestValue(history, 'codex:primary', 68));
 
   return {
     updated_at: now,
@@ -578,7 +613,8 @@ function getUsageDataFromHistory(history) {
       ok: true,
       plan: "Plus",
       windows: [
-        { id: "primary", label: "5 小時額度", used_percent: codexPrimary, resets_at: now + 1800 }
+        { id: "5h", label: "5 小時額度", used_percent: codex5h, resets_at: now + 1800 },
+        { id: "weekly", label: "每週額度", used_percent: codexWeekly, resets_at: now + 276400 }
       ]
     }
   };
