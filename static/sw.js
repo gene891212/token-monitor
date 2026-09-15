@@ -1,6 +1,6 @@
 // Token Monitor service worker:
 // API 及 HTML 頁面一律 network-first(確保連線時秒更最新介面與資料,斷線時回退快取)。
-const CACHE = 'token-monitor-v8';
+const CACHE = 'token-monitor-v9';
 const SHELL = [
   '/',
   '/manifest.json',

@@ -415,20 +415,31 @@ def codex_fetch():
     windows = []
     rl = payload.get("rate_limit") or {}
     for key, fallback_id, fallback_label in (
-        ("primary_window", "weekly", "每週"),
-        ("secondary_window", "5h", "5 小時"),
+        ("primary_window", "5h", "5 小時"),
+        ("secondary_window", "weekly", "每週"),
     ):
         w = rl.get(key)
         if not w:
             continue
         # 嘗試從 API 回應取得視窗時長,動態計算 id 和標籤
-        size = w.get("window_size_seconds") or w.get("window_seconds") or w.get("ttl")
+        size = (
+            w.get("limit_window_seconds")
+            or w.get("window_size_seconds")
+            or w.get("window_seconds")
+            or w.get("limit_seconds")
+            or w.get("ttl")
+        )
         if size:
             wid = _duration_id(int(size))
             label = _fmt_duration(int(size))
         else:
-            wid = fallback_id
-            label = fallback_label
+            reset_at = w.get("reset_at")
+            if reset_at and (reset_at - time.time()) > 24 * 3600 and fallback_id == "5h":
+                wid = "weekly"
+                label = "每週"
+            else:
+                wid = fallback_id
+                label = fallback_label
         windows.append({
             "id": wid,
             "label": label,
@@ -524,8 +535,8 @@ class Store:
             con.close()
         out = {}
         alias = {
-            "primary": "weekly",
-            "secondary": "5h",
+            "primary": "5h",
+            "secondary": "weekly",
         }
         for ts, provider, wid, pct in rows:
             wid = alias.get(wid, wid)

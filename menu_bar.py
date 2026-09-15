@@ -178,10 +178,14 @@ class TokenMonitorMenu(rumps.App):
         )
 
     def _apply_provider(self, provider, label, result):
-        header, five_hour, weekly, extra = self._provider_lines(label, result)
+        header, first_line, second_line, extra = self._provider_lines(label, result)
         set_bold_title(getattr(self, f"{provider}_header"), header)
-        getattr(self, f"{provider}_5h").title = five_hour
-        getattr(self, f"{provider}_weekly").title = weekly
+        item1 = getattr(self, f"{provider}_5h")
+        item1.title = first_line
+        item1.show() if first_line else item1.hide()
+        item2 = getattr(self, f"{provider}_weekly")
+        item2.title = second_line
+        item2.show() if second_line else item2.hide()
         extra_item = getattr(self, f"{provider}_extra")
         extra_item.title = extra
         if extra:
