@@ -15,6 +15,22 @@
 - Codex：Codex Desktop App 或 Codex CLI 任一端完成登入即可，兩者共用
   `~/.codex/auth.json`。查到的同樣是帳號共用額度，無法區分 Desktop 與 CLI 的使用量。
 
+## 多個 Claude 帳號
+
+每個帳號各用一個 Claude Code 設定資料夾登入，再用 `TOKEN_MONITOR_CLAUDE_ACCOUNTS` 列出帳號。
+
+```sh
+CLAUDE_CONFIG_DIR=~/.claude-b claude   # 進入後執行 /login，以第二個帳號登入
+export TOKEN_MONITOR_CLAUDE_ACCOUNTS="claude=主帳號:~/.claude,claude_b=第二帳號:~/.claude-b"
+python server.py
+```
+
+- 格式為 `key=顯示名稱:設定資料夾`，多個帳號以逗號分隔。key 以 `claude` 開頭，只用小寫英數與底線。
+- 第一個帳號沿用 `claude`，既有歷史紀錄會接續顯示。其他帳號的紀錄以各自的 key 存入資料庫。
+- 設定資料夾留空或指向 `~/.claude` 時，沿用平台預設的憑證位置（含 macOS Keychain）。其他資料夾只讀取其中的 `.credentials.json`，因此額外帳號適用 Linux 與 Windows。
+- 每個帳號要在執行 Token Monitor 的電腦上各自登入，不要從別台電腦複製憑證。刷新 token 時舊的 refresh token 會失效，共用同一份會讓另一端被登出。
+- 未設定時只監控預設帳號，與舊版行為相同。
+
 ## 啟動
 
 ```sh
@@ -138,6 +154,18 @@ schtasks /delete /tn "TokenMonitor" /f
 ```
 
 `ok: false` 時會有 `error` 欄位說明原因（找不到憑證、網路錯誤等）。`resets_at` 是 Unix timestamp，視 API 回應而定，可能為 `null`。
+
+設定多個 Claude 帳號時，每個帳號以自己的 key 為欄位（例如 `claude_b`），格式與 `claude` 相同。`accounts` 欄位依顯示順序列出所有帳號：
+
+```json
+"accounts": [
+  {"key": "claude",   "provider": "claude", "label": "主帳號"},
+  {"key": "claude_b", "provider": "claude", "label": "第二帳號"},
+  {"key": "codex",    "provider": "codex",  "label": "Codex"}
+]
+```
+
+歷史紀錄的 key 也依帳號區分，例如 `claude_b:5h`。
 
 ### `GET /api/history?hours=24`
 

@@ -44,6 +44,50 @@ CLAUDE_CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e"
 CLAUDE_UA = "claude-code/2.0.14"
 CLAUDE_FALLBACK_CREDS = os.path.join(DATA_DIR, "claude_oauth.json")
 
+
+def _parse_claude_accounts(raw):
+    """解析 TOKEN_MONITOR_CLAUDE_ACCOUNTS。
+
+    格式:`key=顯示名稱:設定資料夾`,多個帳號用逗號分隔,例如
+    `claude=主帳號:~/.claude,claude_b=第二帳號:~/.claude-b`。
+    key 必須以 claude 開頭,只用小寫英數與底線;第一個帳號建議沿用 `claude`
+    以銜接既有歷史紀錄。設定資料夾是該帳號登入時的 CLAUDE_CONFIG_DIR,
+    留空或指向 ~/.claude 時沿用各平台預設的憑證位置(含 macOS Keychain)。
+    未設定時只監控預設帳號,行為與舊版相同。
+    """
+    import re
+
+    default_dir = os.path.dirname(CLAUDE_FILE_CREDS_PATH)
+    accounts, seen = [], set()
+    for item in (raw or "").split(","):
+        item = item.strip()
+        if not item:
+            continue
+        key, _, rest = item.partition("=")
+        key = key.strip()
+        label, _, cfg_dir = rest.partition(":")
+        if not re.fullmatch(r"claude[a-z0-9_]*", key) or key in seen:
+            print(f"[config] 略過無效或重複的 Claude 帳號設定:{key!r}")
+            continue
+        seen.add(key)
+        cfg_dir = os.path.abspath(os.path.expanduser(cfg_dir.strip())) if cfg_dir.strip() else ""
+        is_default = not cfg_dir or cfg_dir == os.path.abspath(default_dir)
+        accounts.append({
+            "key": key,
+            "label": label.strip() or key,
+            "config_dir": "" if is_default else cfg_dir,
+            "cred_path": None if is_default else os.path.join(cfg_dir, ".credentials.json"),
+            "fallback": CLAUDE_FALLBACK_CREDS if key == "claude"
+            else os.path.join(DATA_DIR, f"claude_oauth_{key}.json"),
+        })
+    if not accounts:
+        accounts.append({"key": "claude", "label": "Claude", "config_dir": "", "cred_path": None,
+                         "fallback": CLAUDE_FALLBACK_CREDS})
+    return accounts
+
+
+CLAUDE_ACCOUNTS = _parse_claude_accounts(os.environ.get("TOKEN_MONITOR_CLAUDE_ACCOUNTS"))
+
 CODEX_AUTH_PATH = os.path.expanduser("~/.codex/auth.json")
 CODEX_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
 CODEX_UA = "codex_cli_rs"
@@ -165,11 +209,17 @@ def _win_credwrite(target, blob_str):
     return bool(advapi32.CredWriteW(ctypes.byref(cred), 0))
 
 
-def claude_read_creds():
+def claude_read_creds(acct=None):
     """依平台讀取 Claude Code 憑證;若本地備援檔比較新則優先用備援檔。"""
+    acct = acct or CLAUDE_ACCOUNTS[0]
     creds = None
     try:
-        if OS_NAME == "Darwin":
+        if acct["cred_path"]:
+            # 另外指定 CLAUDE_CONFIG_DIR 的帳號:只讀該資料夾的憑證檔
+            if os.path.exists(acct["cred_path"]):
+                with open(acct["cred_path"], encoding="utf-8") as f:
+                    creds = json.load(f)
+        elif OS_NAME == "Darwin":
             creds = _mac_read_keychain()
         elif OS_NAME == "Windows":
             if os.path.exists(CLAUDE_FILE_CREDS_PATH):
@@ -185,9 +235,9 @@ def claude_read_creds():
                     creds = json.load(f)
     except Exception:
         pass
-    if os.path.exists(CLAUDE_FALLBACK_CREDS):
+    if os.path.exists(acct["fallback"]):
         try:
-            with open(CLAUDE_FALLBACK_CREDS) as f:
+            with open(acct["fallback"]) as f:
                 fallback = json.load(f)
             if not creds or fallback["claudeAiOauth"]["expiresAt"] > creds["claudeAiOauth"]["expiresAt"]:
                 creds = fallback
@@ -196,11 +246,24 @@ def claude_read_creds():
     return creds
 
 
-def claude_write_creds(creds):
+def _write_private_file(path, blob):
+    """以 600 權限原子寫入,避免中途失敗留下半份憑證。"""
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(blob)
+    os.replace(tmp, path)
+
+
+def claude_write_creds(creds, acct=None):
+    acct = acct or CLAUDE_ACCOUNTS[0]
     blob = json.dumps(creds)
     wrote_back = False
     try:
-        if OS_NAME == "Darwin":
+        if acct["cred_path"]:
+            _write_private_file(acct["cred_path"], blob)
+            wrote_back = True
+        elif OS_NAME == "Darwin":
             wrote_back = _mac_write_keychain(blob)
         elif OS_NAME == "Windows":
             if os.path.exists(CLAUDE_FILE_CREDS_PATH):
@@ -221,13 +284,19 @@ def claude_write_creds(creds):
         wrote_back = False
     if wrote_back:
         # 官方儲存位置寫回成功,備援檔即失效
-        if os.path.exists(CLAUDE_FALLBACK_CREDS):
-            os.remove(CLAUDE_FALLBACK_CREDS)
+        if os.path.exists(acct["fallback"]):
+            os.remove(acct["fallback"])
         return
     # 寫回失敗:留一份 600 權限的備援檔,避免遺失還有效的 refresh token
-    fd = os.open(CLAUDE_FALLBACK_CREDS, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    fd = os.open(acct["fallback"], os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(blob)
+
+
+def _claude_relogin_hint(acct):
+    if acct["config_dir"]:
+        return f"請在主機執行 CLAUDE_CONFIG_DIR={acct['config_dir']} claude 重新登入「{acct['label']}」"
+    return "請重新開啟 Claude Code 登入一次"
 
 
 # 端點會隨 Anthropic 改版搬家,依序嘗試
@@ -238,7 +307,8 @@ CLAUDE_TOKEN_ENDPOINTS = [
 ]
 
 
-def claude_refresh(creds):
+def claude_refresh(creds, acct=None):
+    acct = acct or CLAUDE_ACCOUNTS[0]
     oauth = creds["claudeAiOauth"]
     form = {
         "grant_type": "refresh_token",
@@ -252,7 +322,7 @@ def claude_refresh(creds):
             break
         err = payload.get("error") if isinstance(payload, dict) else None
         if err in ("invalid_grant", "invalid_request") or status in (400, 401):
-            raise RuntimeError("Claude 登入已失效,請重新開啟 Claude Code 登入一次")
+            raise RuntimeError(f"Claude 登入已失效,{_claude_relogin_hint(acct)}")
         last = (url, status, err)
     else:
         url, status, err = last
@@ -263,17 +333,18 @@ def claude_refresh(creds):
     if payload.get("refresh_token"):
         oauth["refreshToken"] = payload["refresh_token"]
     oauth["expiresAt"] = int((time.time() + payload.get("expires_in", 36000)) * 1000)
-    claude_write_creds(creds)
+    claude_write_creds(creds, acct)
     return creds
 
 
-def claude_fetch():
-    creds = claude_read_creds()
+def claude_fetch(acct=None):
+    acct = acct or CLAUDE_ACCOUNTS[0]
+    creds = claude_read_creds(acct)
     if not creds or "claudeAiOauth" not in creds:
-        return {"ok": False, "error": "找不到 Claude Code 憑證,請先開啟 Claude Code 登入一次"}
+        return {"ok": False, "error": f"找不到 Claude Code 憑證,{_claude_relogin_hint(acct)}"}
     oauth = creds["claudeAiOauth"]
     if oauth.get("expiresAt", 0) / 1000 < time.time() + 60:
-        creds = claude_refresh(creds)
+        creds = claude_refresh(creds, acct)
         oauth = creds["claudeAiOauth"]
 
     status, payload = http_json(
@@ -286,7 +357,7 @@ def claude_fetch():
     )
     if status == 401:
         # access token 提前失效:強制刷新後重試一次
-        creds = claude_refresh(creds)
+        creds = claude_refresh(creds, acct)
         oauth = creds["claudeAiOauth"]
         status, payload = http_json(
             "GET", "https://api.anthropic.com/api/oauth/usage",
@@ -545,32 +616,55 @@ class Store:
 
 
 class Monitor:
-    def __init__(self, store):
+    def __init__(self, store, claude_accounts=None):
         self.store = store
         self.lock = threading.Lock()
-        self.state = {"claude": None, "codex": None, "updated_at": None}
+        # 同一時間只跑一輪查詢:兩邊的 refresh token 會輪替,並行刷新可能讓登入失效
+        self.fetch_lock = threading.Lock()
+        claude_accounts = claude_accounts or CLAUDE_ACCOUNTS
+        self.providers = [
+            (a["key"], (lambda a=a: claude_fetch(a))) for a in claude_accounts
+        ] + [("codex", codex_fetch)]
+        # 前端依此清單產生卡片;只列 key 與顯示名稱,不含任何路徑或憑證
+        self.accounts = [
+            {"key": a["key"], "provider": "claude", "label": a["label"]} for a in claude_accounts
+        ] + [{"key": "codex", "provider": "codex", "label": "Codex"}]
+        self.state = {**{k: None for k, _ in self.providers},
+                      "accounts": self.accounts, "updated_at": None}
 
     def fetch_all(self):
+        with self.fetch_lock:
+            return self._fetch_all_locked()
+
+    def _fetch_all_locked(self):
         results = {}
-        for name, fn in (("claude", claude_fetch), ("codex", codex_fetch)):
+        for name, fn in self.providers:
             try:
                 results[name] = fn()
             except Exception as e:
                 results[name] = {"ok": False, "error": str(e)}
             self.store.record(name, results[name])
         with self.lock:
-            self.state = {**results, "updated_at": int(time.time())}
+            self.state = {**results, "accounts": self.accounts, "updated_at": int(time.time())}
         return self.snapshot()
 
     def snapshot(self):
         with self.lock:
             return dict(self.state)
 
+    def _is_fresh(self, snap):
+        return snap["updated_at"] and time.time() - snap["updated_at"] < MIN_FETCH_INTERVAL
+
     def maybe_fetch(self):
         snap = self.snapshot()
-        if snap["updated_at"] and time.time() - snap["updated_at"] < MIN_FETCH_INTERVAL:
+        if self._is_fresh(snap):
             return snap
-        return self.fetch_all()
+        with self.fetch_lock:
+            # 等鎖期間可能已有另一輪查完,避免連續查兩次
+            snap = self.snapshot()
+            if self._is_fresh(snap):
+                return snap
+            return self._fetch_all_locked()
 
     def poll_forever(self):
         while True:
@@ -658,6 +752,7 @@ def main():
     ip = lan_ip()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     print(f"Token Monitor 已啟動:")
+    print(f"  Claude 帳號 → {', '.join(a['label'] for a in CLAUDE_ACCOUNTS)}")
     print(f"  本機   → http://localhost:{PORT}")
     print(f"  手機   → http://{ip}:{PORT}  (需同一個 Wi-Fi)")
 

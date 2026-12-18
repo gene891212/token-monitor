@@ -54,10 +54,10 @@
   .refresh:hover { background: #34413d; box-shadow: 0 5px 12px rgba(27, 36, 34, .16); transform: translateY(-1px); }
   .refresh:active { transform: translateY(1px) scale(.98); }
   .refresh[disabled] { cursor: wait; opacity: .7; }
-  .provider-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 16px; margin-bottom: 42px; }
+  .provider-grid { display: grid; grid-template-columns: repeat(var(--provider-cols, 2), minmax(0, 1fr)); align-items: stretch; gap: 16px; margin-bottom: 42px; }
   .provider { position: relative; border: 1px solid rgba(220, 222, 214, .9); border-radius: var(--radius); background: rgba(252, 251, 248, .86); box-shadow: var(--shadow); overflow: hidden; }
   .provider::before { position: absolute; top: 0; left: 0; width: 100%; height: 4px; content: ""; background: var(--codex); }
-  #card-claude::before { background: var(--claude); }
+  .provider[data-provider="claude"]::before { background: var(--claude); }
   .provider-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 21px 22px 16px; border-bottom: 1px solid var(--line); }
   .provider-name { font-size: 20px; letter-spacing: -.04em; font-weight: 700; }
   .plan { color: var(--muted); font: 600 10px/1 ui-monospace, "SFMono-Regular", Consolas, monospace; text-transform: uppercase; letter-spacing: .02em; text-align: right; }
@@ -86,9 +86,9 @@
   .range button:hover { color: var(--ink); background: #f2f2ed; }
   .range button.active { background: var(--ink); color: #fff; }
   .series-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-  .series-picker button { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; color: var(--muted); background: var(--surface-strong); cursor: pointer; font-size: 12px; transition: transform .2s, border-color .2s, color .2s, background .2s; }
-  .series-picker button:hover { border-color: var(--faint); color: var(--ink); transform: translateY(-1px); }
-  .series-picker button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: #f2f4ef; }
+  .series-picker .series-chip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; color: var(--muted); background: var(--surface-strong); cursor: pointer; font-size: 12px; transition: transform .2s, border-color .2s, color .2s, background .2s; }
+  .series-picker .series-chip:hover { border-color: var(--faint); color: var(--ink); transform: translateY(-1px); }
+  .series-picker .series-chip[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: #f2f4ef; }
   .series-mark { width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255,255,255,.75); }
   .chart-shell { position: relative; min-height: 302px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-strong); padding: 16px 14px 10px; overflow: hidden; }
   #chart { width: 100%; height: 272px; display: block; overflow: visible; touch-action: pan-y; }
@@ -116,7 +116,7 @@
     .eyebrow, .header-copy { display: none; }
     h1 { font-size: clamp(25px, 4vw, 34px); }
     main { display: grid; grid-template-columns: minmax(410px, 1.18fr) minmax(0, 1.35fr); align-items: start; gap: 14px; }
-    .provider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; margin: 0; }
+    .provider-grid { grid-template-columns: repeat(var(--provider-cols, 2), minmax(0, 1fr)) !important; gap: 10px; margin: 0; }
     .provider-header { padding: 13px 15px 11px; }
     .provider-name { font-size: 16px; }
     .plan { max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; letter-spacing: .02em; }
@@ -138,7 +138,7 @@
     .refresh { min-height: var(--control-height); padding: 0 10px; font-size: 11px; }
     .updated { display: none; }
     .series-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; overflow: visible; white-space: normal; }
-    .series-picker button { gap: 4px; min-width: 0; max-width: none; padding: 4px 6px; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .series-picker .series-chip { gap: 4px; min-width: 0; max-width: none; padding: 4px 6px; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .series-mark { width: 5px; height: 5px; flex: none; }
     .chart-shell { min-height: 190px; padding: 8px 7px 2px; }
     #chart { height: 180px; min-height: 0; }
@@ -165,7 +165,7 @@
   }
   @media (orientation: landscape) and (max-height: 500px) and (max-width: 650px) {
     main { grid-template-columns: 1fr; gap: 12px; }
-    .provider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .provider-grid { grid-template-columns: repeat(var(--provider-cols, 2), minmax(0, 1fr)); }
     .history-title { display: none; }
     .history-controls { width: 100%; justify-content: flex-end; }
   }
@@ -178,7 +178,7 @@
   .app-header { display:block; margin-bottom:42px; }
   .eyebrow, .header-copy, .provider::before { display:none; }
   h1 { font-size:clamp(30px, 5vw, 42px); line-height:1; letter-spacing:-.055em; font-weight:650; }
-  .provider-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; margin-bottom:28px; }
+  .provider-grid { grid-template-columns:repeat(var(--provider-cols, 2), minmax(0, 1fr)); gap:14px; margin-bottom:28px; }
   .provider { border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); box-shadow:none; }
   .provider-header { align-items:center; padding:13px 18px 12px; border-bottom:1px solid var(--line); }
   .provider-name { font-size:18px; letter-spacing:-.025em; font-weight:650; }
@@ -210,10 +210,23 @@
   .refresh.spinning svg { animation:spin .7s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
   .series-picker { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
-  .series-picker button { position:relative; gap:7px; border:1px solid var(--line); border-radius:6px; padding:7px 10px; background:var(--surface); font-size:12px; }
-  .series-picker button:hover { border-color:var(--faint); color:var(--ink); transform:none; }
-  .series-picker button[aria-pressed="true"] { border-color:color-mix(in srgb, var(--series-color) 42%, var(--line)); color:var(--ink); background:color-mix(in srgb, var(--series-color) 7%, var(--surface)); }
+  .series-picker .series-chip { position:relative; gap:7px; border:1px solid var(--line); border-radius:6px; padding:7px 10px; background:var(--surface); font-size:12px; }
+  .series-picker .series-chip:hover { border-color:var(--faint); color:var(--ink); transform:none; }
+  .series-picker .series-chip[aria-pressed="true"] { border-color:color-mix(in srgb, var(--series-color) 42%, var(--line)); color:var(--ink); background:color-mix(in srgb, var(--series-color) 7%, var(--surface)); }
   .series-mark { width:7px; height:7px; box-shadow:none; }
+  /* 額度類型切換放在帳號選取格前面,與上方的時間範圍控制區分 */
+  .series-picker { align-items:center; }
+  /* 額度分頁:底線樣式,和右側的時間範圍分段按鈕做出區隔 */
+  .series-picker .window-tabs { display:inline-flex; align-items:stretch; gap:2px; height:32px; margin-right:10px; padding-right:12px; border-right:1px solid var(--line); flex:none; }
+  .series-picker .window-tabs-label { align-self:center; margin-right:6px; color:var(--faint); font-size:11px; letter-spacing:.04em; }
+  .series-picker .window-tabs button { position:relative; padding:0 8px; border:0; background:transparent; color:var(--muted); cursor:pointer; font-size:12px; transition:color .18s; }
+  .series-picker .window-tabs button:hover { color:var(--ink); }
+  .series-picker .window-tabs button::after { content:""; position:absolute; left:6px; right:6px; bottom:2px; height:2px; border-radius:2px; background:transparent; transition:background .18s; }
+  .series-picker .window-tabs button.active { color:var(--ink); font-weight:700; }
+  .series-picker .window-tabs button.active::after { background:var(--ink); }
+  .series-picker .window-tabs button:focus-visible { outline:2px solid var(--codex); outline-offset:-2px; border-radius:4px; }
+  .series-picker .series-chip[aria-pressed="false"] .series-mark { background:transparent !important; box-shadow:inset 0 0 0 1.5px var(--series-color); }
+  .series-picker .series-chip[data-empty="true"] { opacity:.5; }
   .chart-shell { min-height:258px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); padding:12px 10px 8px; overflow:visible; }
   #chart { height:230px; }
   .chart-tooltip { border-radius:7px; background:#fff; box-shadow:0 8px 18px rgba(32,35,33,.08); }
@@ -266,13 +279,19 @@
     .refresh svg, .fullscreen-btn svg { width:11px; height:11px; }
     .series-picker { grid-area:picker; display:flex; flex-direction:row; align-items:center; gap:5px; margin-bottom:0; overflow:hidden; white-space:nowrap; flex:1; min-width:0; }
     .series-picker:empty { display:none; }
-    .series-picker button { display:inline-flex; align-items:center; gap:4px; width:auto; max-width:135px; padding:3px 8px; font-size:10.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:5px; }
+    .series-picker .series-chip { display:inline-flex; align-items:center; gap:4px; width:auto; max-width:135px; padding:3px 8px; font-size:10.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:5px; }
     .series-mark { width:5px; height:5px; flex:none; }
     .chart-shell { grid-area:chart; flex:1; min-height:0; height:100%; min-width:0; padding:5px 8px 3px; }
     #chart { height:100%; width:100%; min-height:60px; }
     .chart-caption { display:none; }
     .chart-tooltip { min-width:124px; padding:6px 7px; font-size:10px; }
     .chart-tooltip strong { font-size:12px; }
+  }
+  @media (orientation:landscape) and (max-height:600px) {
+    .series-picker .window-tabs { height:24px; margin-right:4px; padding-right:6px; }
+    .series-picker .window-tabs-label { margin-right:2px; font-size:10px; }
+    .series-picker .window-tabs button { padding:0 5px; font-size:10.5px; }
+    .series-picker .window-tabs button::after { left:4px; right:4px; bottom:1px; }
   }
   @media (orientation:landscape) and (max-height:460px) {
     main { gap:8px; }
@@ -309,6 +328,7 @@
     :root:fullscreen .app-header { display:none; }
     :root:fullscreen body { padding-left:max(12px, env(safe-area-inset-left)); padding-right:max(12px, env(safe-area-inset-right)); }
     :root:fullscreen .provider-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+    :root:fullscreen .provider-grid .provider:last-child:nth-child(odd) { grid-column:1 / -1; }
     :root:fullscreen .provider-header { padding:10px; }
     :root:fullscreen .provider-name { font-size:16px; }
     :root:fullscreen .plan { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -327,6 +347,17 @@
     :root:fullscreen .history { padding-top:0; border-top:0; gap:6px; }
     :root:fullscreen .provider-header { padding-top:8px; padding-bottom:8px; }
     :root:fullscreen .window { padding-top:6px; padding-bottom:6px; }
+  }
+  /* 標題隱藏時，控制列與圖例同一列：圖例靠左、控制列靠右，不另佔一列。 */
+  @media (max-height:740px) and (min-width:681px) {
+    :root:fullscreen .history {
+      grid-template-columns:minmax(0, 1fr) auto; grid-template-rows:auto minmax(0, 1fr);
+      grid-template-areas:"picker controls" "chart chart"; column-gap:12px;
+    }
+    :root:fullscreen .history-head { display:contents; }
+    :root:fullscreen .history-controls { grid-area:controls; align-self:start; width:auto; flex-wrap:nowrap; }
+    :root:fullscreen .series-picker { grid-area:picker; align-self:center; min-width:0; flex-wrap:wrap; }
+    :root:fullscreen .chart-shell { grid-area:chart; }
   }
   /* 分隔線同時支援滑鼠、觸控與鍵盤調整。 */
   main > .provider-grid { margin-bottom:0; }
@@ -363,11 +394,11 @@
 
   <main>
     <section class="provider-grid" id="usage-panels" aria-label="目前用量">
-      <article class="provider" id="card-claude">
+      <article class="provider" id="card-claude" data-provider="claude">
         <div class="provider-header"><h2 class="provider-name">Claude</h2><span class="plan" id="plan-claude"></span></div>
         <div class="windows" id="body-claude"><p class="skeleton">正在讀取 Claude 用量</p></div>
       </article>
-      <article class="provider" id="card-codex">
+      <article class="provider" id="card-codex" data-provider="codex">
         <div class="provider-header"><h2 class="provider-name">Codex</h2><span class="plan" id="plan-codex"></span></div>
         <div class="windows" id="body-codex"><p class="skeleton">正在讀取 Codex 用量</p></div>
       </article>
@@ -385,9 +416,9 @@
           <p class="history-note">選擇要比較的額度視窗，查看累積用量。</p>
         </div>
         <div class="history-controls">
-          <div class="range" aria-label="歷史時間範圍">
-            <button type="button" data-hours="24" aria-pressed="false">24 小時</button>
-            <button type="button" data-hours="168" class="active" aria-pressed="true">7 天</button>
+          <div class="range" role="group" aria-label="圖表時間範圍">
+            <button type="button" data-hours="24" aria-pressed="false">近 1 天</button>
+            <button type="button" data-hours="168" class="active" aria-pressed="true">近 7 天</button>
           </div>
           <span class="updated" id="updated" aria-live="polite">正在取得最新用量</span>
           <button class="refresh" id="refresh" type="button" aria-label="更新用量" title="更新用量">
@@ -418,39 +449,90 @@
 const $ = id => document.getElementById(id);
 let chartHours = 168;
 let historyData = {};
-let activeSeries = new Set();
 let currentWindowKeys = new Set();
-const seriesStyles = {
-  'claude:5h': { color: '#c85a32', dash: '' },
-  'claude:weekly': { color: '#7c3aed', dash: '7 4' },
-  'claude:weekly_scoped': { color: '#d97706', dash: '2.5 3.5' },
-  'codex:5h': { color: '#0d9488', dash: '' },
-  'codex:primary': { color: '#0d9488', dash: '' },
-  'codex:weekly': { color: '#0284c7', dash: '7 4' },
-  'codex:secondary': { color: '#0284c7', dash: '7 4' },
-  'codex:7d': { color: '#0284c7', dash: '7 4' },
-};
+// 圖表一次只看一種額度(5 小時或每週),帳號選取格決定要畫哪些帳號。
+// 兩者都記在瀏覽器裡;記「隱藏的帳號」,新加入的帳號預設會顯示。
+const WINDOW_GROUPS = [
+  { id: 'short', label: '5 小時' },
+  { id: 'weekly', label: '每週' },
+  { id: 'all', label: '全部' },
+];
+// 「全部」包含所有額度類型
+function matchesGroup(id) {
+  return windowGroup === 'all' || groupOfWindow(id) === windowGroup;
+}
+function noDataText(prefix) {
+  return windowGroup === 'all' ? `${prefix}沒有額度紀錄`
+    : `${prefix}沒有${WINDOW_GROUPS.find(group => group.id === windowGroup).label}額度的紀錄`;
+}
+function readStored(key, fallback) {
+  try { const value = localStorage.getItem(key); return value === null ? fallback : JSON.parse(value); } catch (_) { return fallback; }
+}
+function writeStored(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+}
+let windowGroup = WINDOW_GROUPS.some(group => group.id === readStored('token-monitor-window', 'short'))
+  ? readStored('token-monitor-window', 'short') : 'short';
+const hiddenAccounts = new Set(Array.isArray(readStored('token-monitor-hidden-accounts', [])) ? readStored('token-monitor-hidden-accounts', []) : []);
+// 伺服器回傳的帳號清單;舊版伺服器沒有 accounts 欄位時沿用兩張預設卡片
+const defaultAccounts = [
+  { key: 'claude', provider: 'claude', label: 'Claude' },
+  { key: 'codex', provider: 'codex', label: 'Codex' },
+];
+let accounts = defaultAccounts;
+// 每個帳號一種顏色;Claude 帳號依序取用,Codex 固定青綠色
+const claudeColors = ['#c85a32', '#7c3aed', '#a16207', '#be185d', '#4f46e5'];
+const codexColor = '#0d9488';
+function splitSeriesKey(key) {
+  const index = key.indexOf(':');
+  return index < 0 ? [key, ''] : [key.slice(0, index), key.slice(index + 1)];
+}
+function isWeeklyWindow(id) {
+  return id.includes('weekly') || id.includes('7d') || id.includes('secondary');
+}
+function claudeAccountIndex(accountKey) {
+  return accounts.filter(account => account.provider === 'claude').findIndex(account => account.key === accountKey);
+}
+function groupOfWindow(id) {
+  return isWeeklyWindow(id) || /^\d+(\.\d+)?d$/.test(id) ? 'weekly' : 'short';
+}
+function accountColor(accountKey) {
+  if (!accountKey.startsWith('claude')) return codexColor;
+  const index = Math.max(0, claudeAccountIndex(accountKey));
+  return claudeColors[index % claudeColors.length];
+}
+// 同帳號同色。只看每週時,每週模型額度用虛線;
+// 選「全部」時 5 小時為實線、每週為虛線、每週模型額度為點線。
 function styleForSeries(key) {
-  if (seriesStyles[key]) return seriesStyles[key];
-  const isClaude = key.startsWith('claude:');
-  const isWeekly = key.includes('weekly') || key.includes('7d') || key.includes('secondary');
-  return {
-    color: isClaude ? (isWeekly ? '#7c3aed' : '#c85a32') : (isWeekly ? '#0284c7' : '#0d9488'),
-    dash: isWeekly ? '7 4' : '',
-  };
+  const [accountKey, id] = splitSeriesKey(key);
+  let dash = '';
+  if (windowGroup === 'all') dash = id === 'weekly_scoped' ? '2 4' : groupOfWindow(id) === 'weekly' ? '7 4' : '';
+  else if (id === 'weekly_scoped') dash = '5 4';
+  return { color: accountColor(accountKey), dash };
 }
 function seriesRank(key) {
-  const ranks = {
-    'claude:5h': 0,
-    'claude:weekly': 1,
-    'claude:weekly_scoped': 2,
-    'codex:5h': 3,
-    'codex:primary': 3,
-    'codex:weekly': 4,
-    'codex:secondary': 4,
-    'codex:7d': 4,
-  };
-  return ranks[key] ?? (key.startsWith('claude:') ? 10 : 20);
+  const [accountKey, id] = splitSeriesKey(key);
+  const windowRank = id === '5h' || id === 'primary' ? 0 : id === 'weekly_scoped' ? 2 : isWeeklyWindow(id) ? 1 : 5;
+  const accountIndex = accounts.findIndex(account => account.key === accountKey);
+  const base = accountIndex >= 0 ? accountIndex * 10 : accountKey.startsWith('claude') ? 500 : 900;
+  return base + windowRank;
+}
+function accountLabel(accountKey) {
+  const account = accounts.find(item => item.key === accountKey);
+  if (account) return account.label;
+  return accountKey === 'codex' ? 'Codex' : accountKey === 'claude' ? 'Claude' : accountKey;
+}
+// 帳號清單改變時重建卡片;key 由伺服器驗證為小寫英數與底線,可直接用於 id
+function ensureCards(list) {
+  const grid = $('usage-panels');
+  const signature = list.map(account => `${account.key}|${account.label}`).join(',');
+  if (grid.dataset.signature === signature) return;
+  grid.dataset.signature = signature;
+  grid.style.setProperty('--provider-cols', String(Math.max(2, list.length)));
+  grid.innerHTML = list.map(account => `<article class="provider" id="card-${escapeHtml(account.key)}" data-provider="${escapeHtml(account.provider)}">
+        <div class="provider-header"><h2 class="provider-name">${escapeHtml(account.label)}</h2><span class="plan" id="plan-${escapeHtml(account.key)}"></span></div>
+        <div class="windows" id="body-${escapeHtml(account.key)}"><p class="skeleton">正在讀取 ${escapeHtml(account.label)} 用量</p></div>
+      </article>`).join('');
 }
 function orderedSeriesKeys() {
   return Object.keys(historyData)
@@ -488,7 +570,7 @@ function renderProvider(name, data) {
   }).join('') || '<p class="skeleton">沒有可顯示的額度視窗</p>';
 }
 function displayName(key) {
-  const [provider, id] = key.split(':');
+  const [accountKey, id] = splitSeriesKey(key);
   const names = {
     '5h': '5 小時額度',
     primary: '5 小時額度',
@@ -497,36 +579,59 @@ function displayName(key) {
     '7d': '每週額度',
     weekly_scoped: '每週模型額度',
   };
-  return `${provider === 'claude' ? 'Claude' : 'Codex'} ${names[id] || id}`;
+  return `${accountLabel(accountKey)} ${names[id] || id}`;
+}
+// 有歷史資料的數列;依帳號與額度類型篩選前的完整清單
+function availableSeriesKeys() {
+  return orderedSeriesKeys().filter(key => historyData[key]?.length);
+}
+// 目前要畫的數列:選取的額度類型 × 未隱藏的帳號
+function visibleSeriesKeys() {
+  return availableSeriesKeys().filter(key => {
+    const [accountKey, id] = splitSeriesKey(key);
+    return matchesGroup(id) && !hiddenAccounts.has(accountKey);
+  });
 }
 function renderPicker() {
   const picker = $('series-picker');
-  const availableKeys = orderedSeriesKeys().filter(key => historyData[key]?.length);
+  const availableKeys = availableSeriesKeys();
   if (!availableKeys.length) { picker.innerHTML = ''; return; }
-  const validSet = new Set(availableKeys);
-  for (const k of activeSeries) {
-    if (!validSet.has(k)) activeSeries.delete(k);
-  }
-  if (!activeSeries.size) availableKeys.forEach(key => activeSeries.add(key));
-  picker.innerHTML = availableKeys.map(key => {
-    const style = styleForSeries(key); const selected = activeSeries.has(key);
-    return `<button type="button" data-series="${escapeHtml(key)}" style="--series-color:${style.color}" aria-pressed="${selected}"><i class="series-mark" style="background:${style.color}"></i>${escapeHtml(displayName(key))}</button>`;
+  const accountKeys = [...new Set(availableKeys.map(key => splitSeriesKey(key)[0]))];
+  const switchHtml = `<div class="window-tabs" role="group" aria-label="額度類型"><span class="window-tabs-label" aria-hidden="true">額度</span>${WINDOW_GROUPS.map(group => {
+    const current = group.id === windowGroup;
+    return `<button type="button" data-window="${group.id}" class="${current ? 'active' : ''}" aria-pressed="${current}">${group.label}</button>`;
+  }).join('')}</div>`;
+  const chipsHtml = accountKeys.map(accountKey => {
+    const color = accountColor(accountKey);
+    const hasData = availableKeys.some(key => {
+      const [account, id] = splitSeriesKey(key);
+      return account === accountKey && matchesGroup(id);
+    });
+    const selected = !hiddenAccounts.has(accountKey);
+    const title = hasData ? '' : ` title="${escapeHtml(noDataText(accountLabel(accountKey) + ' '))}"`;
+    return `<button type="button" class="series-chip" data-account="${escapeHtml(accountKey)}" style="--series-color:${color}" aria-pressed="${selected}"${hasData ? '' : ' data-empty="true"'}${title}><i class="series-mark" style="background:${color}"></i>${escapeHtml(accountLabel(accountKey))}</button>`;
   }).join('');
-  picker.querySelectorAll('button').forEach(button => button.onclick = () => {
-    const key = button.dataset.series;
-    activeSeries.has(key) ? activeSeries.delete(key) : activeSeries.add(key);
+  picker.innerHTML = switchHtml + chipsHtml;
+  picker.querySelectorAll('[data-window]').forEach(button => button.onclick = () => {
+    windowGroup = button.dataset.window;
+    writeStored('token-monitor-window', windowGroup);
+    renderPicker(); renderChart();
+  });
+  picker.querySelectorAll('[data-account]').forEach(button => button.onclick = () => {
+    const key = button.dataset.account;
+    hiddenAccounts.has(key) ? hiddenAccounts.delete(key) : hiddenAccounts.add(key);
+    writeStored('token-monitor-hidden-accounts', [...hiddenAccounts]);
     renderPicker(); renderChart();
   });
 }
 function renderChart() {
   const svg = $('chart'), empty = $('chart-empty');
-  const availableKeys = orderedSeriesKeys().filter(key => historyData[key]?.length);
-  const validSet = new Set(availableKeys);
-  for (const k of activeSeries) {
-    if (!validSet.has(k)) activeSeries.delete(k);
-  }
-  if (!activeSeries.size) availableKeys.forEach(key => activeSeries.add(key));
-  const keys = availableKeys.filter(key => activeSeries.has(key));
+  const availableKeys = availableSeriesKeys();
+  const keys = visibleSeriesKeys();
+  const shownAccounts = new Set(availableKeys.map(key => splitSeriesKey(key)[0]));
+  empty.textContent = !availableKeys.length ? '尚無足夠的歷史資料'
+    : [...shownAccounts].every(account => hiddenAccounts.has(account)) ? '請至少選擇一個帳號'
+    : noDataText('選取的帳號');
   const rect = svg.getBoundingClientRect(); const width = Math.max(280, Math.round(rect.width || 600)); const height = Math.max(60, Math.round(rect.height || 180));
   const pad = { left: 26, right: 26, top: 10, bottom: 20 };
   const now = Math.floor(Date.now() / 1000), since = now - chartHours * 3600;
@@ -599,10 +704,13 @@ async function loadUsage(fresh) {
   try {
     const response = await fetch('/api/usage' + (fresh ? '?fresh=1' : ''));
     const data = await response.json();
+    accounts = Array.isArray(data.accounts) && data.accounts.length ? data.accounts : defaultAccounts;
+    ensureCards(accounts);
     currentWindowKeys.clear();
-    if (data.claude?.windows) data.claude.windows.forEach(w => currentWindowKeys.add(`claude:${w.id}`));
-    if (data.codex?.windows) data.codex.windows.forEach(w => currentWindowKeys.add(`codex:${w.id}`));
-    renderProvider('claude', data.claude); renderProvider('codex', data.codex);
+    accounts.forEach(account => {
+      (data[account.key]?.windows || []).forEach(w => currentWindowKeys.add(`${account.key}:${w.id}`));
+      renderProvider(account.key, data[account.key]);
+    });
     $('updated').textContent = data.updated_at ? `最後更新 ${new Date(data.updated_at * 1000).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })}` : '尚未取得更新時間';
     if (Object.keys(historyData).length) { renderPicker(); renderChart(); }
   } catch (_) { $('updated').textContent = '目前無法連線到監測服務'; }
@@ -626,9 +734,9 @@ async function loadHistory() {
     renderChart();
   }
 }
-document.querySelectorAll('.range button').forEach(button => button.onclick = () => {
+document.querySelectorAll('.history-controls .range button').forEach(button => button.onclick = () => {
   chartHours = Number(button.dataset.hours);
-  document.querySelectorAll('.range button').forEach(item => { const current = item === button; item.classList.toggle('active', current); item.setAttribute('aria-pressed', String(current)); });
+  document.querySelectorAll('.history-controls .range button').forEach(item => { const current = item === button; item.classList.toggle('active', current); item.setAttribute('aria-pressed', String(current)); });
   loadHistory();
 });
 $('refresh').onclick = async () => {
