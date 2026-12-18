@@ -218,6 +218,7 @@
   .series-picker { align-items:center; }
   /* 額度分頁:底線樣式,和右側的時間範圍分段按鈕做出區隔 */
   .series-picker .window-tabs { display:inline-flex; align-items:stretch; gap:2px; height:32px; margin-right:10px; padding-right:12px; border-right:1px solid var(--line); flex:none; }
+  .series-picker.single-account .window-tabs { border-right:0; padding-right:0; margin-right:0; }
   .series-picker .window-tabs-label { align-self:center; margin-right:6px; color:var(--faint); font-size:11px; letter-spacing:.04em; }
   .series-picker .window-tabs button { position:relative; padding:0 8px; border:0; background:transparent; color:var(--muted); cursor:pointer; font-size:12px; transition:color .18s; }
   .series-picker .window-tabs button:hover { color:var(--ink); }
@@ -585,23 +586,32 @@ function displayName(key) {
 function availableSeriesKeys() {
   return orderedSeriesKeys().filter(key => historyData[key]?.length);
 }
+function chartAccountKeys() {
+  return [...new Set(availableSeriesKeys().map(key => splitSeriesKey(key)[0]))];
+}
+// 只有一個帳號時不顯示選取格,也不套用先前隱藏的設定,避免圖表變成空白
+function isAccountHidden(accountKey) {
+  return chartAccountKeys().length > 1 && hiddenAccounts.has(accountKey);
+}
 // 目前要畫的數列:選取的額度類型 × 未隱藏的帳號
 function visibleSeriesKeys() {
   return availableSeriesKeys().filter(key => {
     const [accountKey, id] = splitSeriesKey(key);
-    return matchesGroup(id) && !hiddenAccounts.has(accountKey);
+    return matchesGroup(id) && !isAccountHidden(accountKey);
   });
 }
 function renderPicker() {
   const picker = $('series-picker');
   const availableKeys = availableSeriesKeys();
   if (!availableKeys.length) { picker.innerHTML = ''; return; }
-  const accountKeys = [...new Set(availableKeys.map(key => splitSeriesKey(key)[0]))];
+  const accountKeys = chartAccountKeys();
+  const singleAccount = accountKeys.length <= 1;
+  picker.classList.toggle('single-account', singleAccount);
   const switchHtml = `<div class="window-tabs" role="group" aria-label="額度類型"><span class="window-tabs-label" aria-hidden="true">額度</span>${WINDOW_GROUPS.map(group => {
     const current = group.id === windowGroup;
     return `<button type="button" data-window="${group.id}" class="${current ? 'active' : ''}" aria-pressed="${current}">${group.label}</button>`;
   }).join('')}</div>`;
-  const chipsHtml = accountKeys.map(accountKey => {
+  const chipsHtml = singleAccount ? '' : accountKeys.map(accountKey => {
     const color = accountColor(accountKey);
     const hasData = availableKeys.some(key => {
       const [account, id] = splitSeriesKey(key);
@@ -628,9 +638,9 @@ function renderChart() {
   const svg = $('chart'), empty = $('chart-empty');
   const availableKeys = availableSeriesKeys();
   const keys = visibleSeriesKeys();
-  const shownAccounts = new Set(availableKeys.map(key => splitSeriesKey(key)[0]));
+  const shownAccounts = chartAccountKeys();
   empty.textContent = !availableKeys.length ? '尚無足夠的歷史資料'
-    : [...shownAccounts].every(account => hiddenAccounts.has(account)) ? '請至少選擇一個帳號'
+    : shownAccounts.every(account => isAccountHidden(account)) ? '請至少選擇一個帳號'
     : noDataText('選取的帳號');
   const rect = svg.getBoundingClientRect(); const width = Math.max(280, Math.round(rect.width || 600)); const height = Math.max(60, Math.round(rect.height || 180));
   const pad = { left: 26, right: 26, top: 10, bottom: 20 };
